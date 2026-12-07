@@ -1211,6 +1211,58 @@ believing the shot.
 the player moves, the view keeps pointing the old way, and the screenshot looks like the wrong
 place. `p_telept.c` sets both for the same reason.
 
+**It moves the player with `P_TeleportMove`, not a bare unlink/relink.** Relinking left
+`mo->floorz`/`ceilingz` holding the *start* spot's values, and `P_ZMovement` then pulled the player
+to that floor height wherever they had been put -- the shot came out from the wrong eye height, and
+on E1M7 from inside the pit beside the ledge rather than on the walkway above it. With no `z` given
+it now stands on `mo->floorz`, which the teleport move has just worked out. It refuses (and says
+`setpos: blocked`) when something solid is in the way, as a teleporter would.
+
+### A sprite showed through a low ledge in software mode (E1M7)
+
+The report: a small dark sliver on the BROWN96 face of the walkway's ledge on E1M7 (sector 116,
+linedef 201, `setpos -497 -2200 343`), on the laptop and on the Pi, in software only. It is the left
+end of the **chaingun** (thing 18, `-208,-2256`) lying in the pit (sector 147, floor 8) beyond the
+24-unit ledge (sector 118, floor 80).
+
+**It is stock**, and stock Doom has it too. The untouched upstream import (`8a2f980`, with only the
+heightmask fix so that software mode runs at 32bpp, plus a temporary `setpos`) draws the same sliver
+in the same place. Ruled out on the way: the render-only node rebuild (`-nonodebuild`), render
+threads, and frame interpolation.
+
+**Why.** A sprite is clipped by the drawsegs in front of it, and only by those with a silhouette.
+The front face of a step *up* that stays below eye level (front floor 48, back floor 80, viewz 89)
+gets **no** bottom silhouette in `R_StoreWallRange`: neither `front floor > back floor` nor
+`back floor > viewz` holds. The engine counts on the raised floor's **far** edge (linedef 501, 80
+down to 8, which does get `SIL_BOTTOM`) to hide anything on the low side. But a sprite is a flat
+cutout at the depth of its centre and as wide as its art: the chaingun is 54 wide, its centre is 16
+units past the far edge, and its left end reaches about 10 units back into the ledge, in front of
+linedef 501. In the columns past 501's end (where the ledge's end wall, linedef 198, is behind the
+sprite's depth and so does not clip either), only the near face covers it, and the near face clips
+nothing. OpenGL depth-tests the cutout, so it was always right there.
+
+**The fix** (`r_segs.c`) gives that face a bottom silhouette: `back floor > front floor` sets
+`SIL_BOTTOM` with `sil_bottom_height` = the back floor. The clip array is `floorclip` after the seg
+loop, i.e. the top of the lower wall, and anything behind the line that projects below that edge
+really is inside the step, so this cannot hide anything visible. The usual scale and
+`R_PointOnSegSide` tests still keep the face from clipping sprites on its near side. Only the
+renderer changes, so demos are unaffected.
+
+**The height test is the thing's feet, not the bottom of its art (`SIL_STEP`).** The first version
+compared `gz_bot`, like every other silhouette, and the before/after captures caught it: the barrel on
+the top step of the E1M2 start stairs lost its bottom three rows. Most Doom sprites hang a few pixels
+below the thing's feet (top offset greater than the patch height), so a thing standing exactly on the
+raised floor has `gz_bot` a little *below* that floor and failed the `>=` test. Elsewhere those rows
+overhang the floor as they always have, so trimming them only at a step's edge just looked wrong.
+`SIL_STEP` marks this one silhouette, `R_DrawSprite` compares `mobj_bot_z` for it and strips the bit
+before its `silhouette ==` cases. Every other silhouette keeps its stock `gz_bot` test.
+
+**Verifying it.** Before/after captures at the starts of E1M1-E1M9 and MAP01-MAP12, one at a time --
+**not in parallel**: six `shotsheet.py` runs at once came back with the wrong maps' screenshots, seven
+"different" levels byte-identical. Diff the pairs, then look at every difference: a run lands a tic
+either side, so sky scroll, liquid, item glints, walking monsters and the level clock all show up and
+are not the change. The barrel was the one that was.
+
 ### Reading a crash log: the level names itself now
 
 `P_SetupLevel` prints one line per level load, before any of the work that might crash:

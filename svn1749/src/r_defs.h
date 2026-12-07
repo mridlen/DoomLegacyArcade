@@ -144,7 +144,9 @@
 // OR bits for silhouette
 typedef enum {
    SIL_BOTTOM  = 0x01,
-   SIL_TOP     = 0x02
+   SIL_TOP     = 0x02,
+   SIL_STEP    = 0x04   // [Arcade] sil_bottom_height is tested against the
+                        // thing's feet, not the bottom of its art (r_segs.c)
 } Silhouette_b;
 
 

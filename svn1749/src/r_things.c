@@ -3346,8 +3346,11 @@ void R_DrawSprite ( vissprite_t * spr, int dbx1, int dbx2, int16_t * env_clip_to
         silhouette = ds->silhouette;
 
         // check sprite bottom above clip height
-        if (spr->gz_bot >= ds->sil_bottom_height)
+        // [Arcade] SIL_STEP (a low step's face, r_segs.c) tests the feet.
+        if (((silhouette & SIL_STEP) ? spr->mobj_bot_z : spr->gz_bot)
+            >= ds->sil_bottom_height)
             silhouette &= ~SIL_BOTTOM;
+        silhouette &= ~SIL_STEP;
 
         // check sprite top above clip height
         if (spr->gz_top <= ds->sil_top_height)
