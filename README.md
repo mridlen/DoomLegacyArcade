@@ -309,6 +309,10 @@ Each is described in full in its commit and in [`docs/arcade/`](docs/arcade/).
 - Splitscreen is cleared on the way back to the title screen.
 - Episode-ending maps (E1M8 and so on) show the intermission, so their scores count.
 - The player preview on the colour page was garbled in software mode.
+- In software mode, the end of an item lying just past a low ledge could show through the ledge's
+  face: E1M7, the chaingun in the nukage pit beside the walkway. The software renderer let the far
+  edge of a raised floor hide what is behind it, and a wide sprite can reach in front of that edge.
+  The near face now hides it as well. OpenGL was never affected.
 - **Slime trails** (as on the E1M1 stairs) are gone. Nodes are rebuilt at level load with ZDBSP and
   used for rendering only, so gameplay and demos are unchanged. `-nonodebuild` turns it off.
 

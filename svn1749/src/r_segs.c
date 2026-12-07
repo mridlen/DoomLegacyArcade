@@ -2946,6 +2946,26 @@ void R_StoreWallRange( int   start, int   stop)
             ds_p->sil_bottom_height = FIXED_MAX;
             // ds_p->spr_bottomclip = clip_screen_top_min;  // clip all
         }
+        else if (backsector->floorheight > frontsector->floorheight)
+        {
+            // [Arcade] A step up that stays below eye level hides sprites
+            // standing lower than its top, behind it.  Stock Doom gave this
+            // face no silhouette and left the hiding to the far edge of the
+            // raised floor -- but a sprite is a flat cutout as wide as its
+            // art, and one standing just past that far edge can reach
+            // sideways into the raised floor, in front of the edge that was
+            // supposed to hide it.  Only the near face then lies over it, and
+            // it was drawn on top of the face: E1M7, the chaingun in the pit
+            // beside the ledge at sector 116 (linedef 201).  The clip is the
+            // top of the face (floorclip after the seg loop), which hides
+            // nothing that really is in view.
+            // SIL_STEP: the test is where the thing *stands*.  Most Doom art
+            // hangs a few pixels below the feet, so testing the art's bottom
+            // (gz_bot) trimmed those rows off anything standing on the top
+            // step of a stair -- a barrel at the start of E1M2.
+            ds_p->silhouette = SIL_BOTTOM | SIL_STEP;
+            ds_p->sil_bottom_height = backsector->floorheight;
+        }
 
         if (frontsector->ceilingheight < backsector->ceilingheight)
         {

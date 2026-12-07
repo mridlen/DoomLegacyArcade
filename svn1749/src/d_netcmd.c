@@ -1261,10 +1261,14 @@ void Command_SetPos_f(void)
     nx = atoi(COM_Argv(1)) << FRACBITS;
     ny = atoi(COM_Argv(2)) << FRACBITS;
 
-    P_UnsetThingPosition( mo );
-    mo->x = nx;
-    mo->y = ny;
-    P_SetThingPosition( mo );
+    // Through the teleporter's own move, so floorz/ceilingz follow the new
+    // spot: a bare relink kept the old ones, and P_ZMovement then held the
+    // player to the start sector's floor height wherever they were put.
+    if( ! P_TeleportMove( mo, nx, ny, true ) )
+    {
+        CONS_Printf("setpos: blocked\n");
+        return;
+    }
 
     if( COM_Argc() >= 4 )
     {
@@ -1277,7 +1281,7 @@ void Command_SetPos_f(void)
     if( COM_Argc() >= 5 )
         mo->z = atoi(COM_Argv(4)) << FRACBITS;
     else
-        mo->z = mo->subsector->sector->floorheight;
+        mo->z = mo->floorz;
 
     mo->momx = mo->momy = mo->momz = 0;
     players[consoleplayer].viewz = mo->z + players[consoleplayer].viewheight;
