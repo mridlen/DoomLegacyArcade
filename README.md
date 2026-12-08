@@ -145,6 +145,9 @@ to get you banned.
   renderers. Ideas and data from [DERP](https://github.com/robongrui/derp).
   Drawing only, so demos, netgames and scores are unaffected. Each is Off by default, under
   **Options → Effects Options → Next → DERP**.
+- **Darkness** (OpenGL): a 0–10 slider that makes dim rooms darker and moodier while bright rooms,
+  the HUD and the menus stay as they are. Gun flashes still light up a dark room. 0 (off) by
+  default. Under **Options → Video Options → Gamma Options** (F11).
 - **A usable video mode list** that pages, sorts, removes duplicates and filters by aspect ratio.
 - **Menu switches** under **Options → Arcade Options → Disable/Enable Menu Options**: Cheats Menu,
   Quit Menu, Multiplayer Menu, Game Options and Enable No Monsters.
@@ -803,6 +806,9 @@ match, and is greyed out in OpenGL, where the monitor does the scaling. This is 
 **View fit**, which decides how much of the world goes into the picture, not where the picture sits.
 
 **Gamma Options** holds Gamma Function, Gamma, Black level and Brightness. **F11** opens it directly.
+It also has **Darkness** (OpenGL only; greyed out in software), which darkens dim rooms without
+touching bright ones or the HUD: 0 is the stock look, 10 the darkest. Unlike Gamma, it only darkens
+the 3D world. With **Vanilla Weapon Lighting** off, the default, your gun darkens along with the room.
 
 **Performance Options**:
 
