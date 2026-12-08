@@ -379,6 +379,8 @@ static void HWR_RenderSorted( void );
 CV_PossibleValue_t grmlook_extends_fov_cons_t[] = { {0, "Off"}, {1, "On"}, {2, "Full"}, {0, NULL} };
 CV_PossibleValue_t grgamma_cons_t[] = { {1, "MIN"}, {255, "MAX"}, {0, NULL} };
 CV_PossibleValue_t grfov_cons_t[] = { {0, "MIN"}, {179, "MAX"}, {0, NULL} };
+// [Arcade] Darkness: how much further dim sectors are pushed down (Init_LumLut).
+CV_PossibleValue_t grdarkness_cons_t[] = { {0, "MIN"}, {10, "MAX"}, {0, NULL} };
 CV_PossibleValue_t grfiltermode_cons_t[] = {
 {HWD_SET_TEXTUREFILTER_POINTSAMPLED, "Nearest"},
 {HWD_SET_TEXTUREFILTER_BILINEAR, "Bilinear"},
@@ -429,6 +431,14 @@ consvar_t cv_grshader = { "gr_shader", "Off", CV_SAVE, grshader_cons_t };
 // room.  Off by default by request: Weapon Flash Fix now cures the line across
 // the firing pistol that the software match was first made for.
 consvar_t cv_grvanilla_weapon_light = { "gr_vanilla_weapon_light", "Off", CV_SAVE, CV_OnOff };
+// [Arcade] Darkness (Video Options -> Gamma Options): darkens dim sectors in
+// OpenGL and leaves full-bright ones, the HUD and the menus alone.  It works on
+// the sector light curve, not the finished picture, which is why 2D art is
+// untouched.  Default 0, the picture the cabinet already had: a new cvar's
+// default is what every cabinet plays under until a -devmode session saves.
+// Rendering only -- it never reaches the simulation, so no demo header byte.
+static void CV_grDarkness_OnChange(void);
+consvar_t cv_grdarkness = { "gr_darkness", "0", CV_SAVE | CV_CALL, grdarkness_cons_t, CV_grDarkness_OnChange };
 // 0 working or off, 1 the driver cannot run shaders, 2 this one failed to build.
 byte gr_shader_status = 0;
 consvar_t cv_grzbuffer = { "gr_zbuffer", "On", 0, CV_OnOff };
@@ -725,8 +735,36 @@ static void Init_LumLut()
         xxx = x * xx;
         k = 255 * (A * xx * xxx + B * xx * xx + C * xxx + D * xx);
 
-        lightlevel_to_lum_table[i] = min(255, k);
+        if( k > 255 )  k = 255;
+
+        // [Arcade] Darkness.  Scale each lum by 1 - d*(1 - lum/255): full
+        // bright is untouched, and the dimmer a sector already is the larger
+        // the share it loses -- at the top of the slider (d = 0.6) a level 160
+        // room keeps ~84%, 128 keeps ~70%, 64 keeps ~45%.  Multiplicative, so
+        // the darkest rooms keep a sliver of light rather than going black,
+        // and monotonic (slope 1-d+2d*x > 0), so a brighter sector is never
+        // drawn darker than a dimmer one.  Extralight (gun flashes) is added
+        // after this table, so a flash still lights a dark room, and the light
+        // amplification visor's fixedcolormap bypasses the table altogether.
+        if( cv_grdarkness.value > 0 )
+        {
+            float d = cv_grdarkness.value * 0.06f;
+            float lum = (float) k / 255;
+            k = (int)( k * (1.0f - d * (1.0f - lum)) + 0.5f );
+        }
+
+        lightlevel_to_lum_table[i] = k;
     }
+}
+
+// [Arcade] The table is plain arithmetic with no GL in it, so it can be
+// rebuilt whenever the slider moves -- even when config.cfg sets it before the
+// renderer exists, and HWR_Startup_Render rebuilds it again anyway.  Walls,
+// flats and sprites look their light up every frame, so the next frame shows
+// the change.
+static void CV_grDarkness_OnChange(void)
+{
+    Init_LumLut();
 }
 
 
@@ -5198,6 +5236,7 @@ void HWR_Register_Gr1Commands(void)
     CV_RegisterVar(&cv_grshader);  // [Arcade]
     HWR_Glow_Register();  // [Arcade] DERP glow, hw_glow.c
     CV_RegisterVar(&cv_grvanilla_weapon_light);  // [Arcade]
+    CV_RegisterVar(&cv_grdarkness);  // [Arcade] Gamma Options -> Darkness
     CV_RegisterVar(&cv_grcorrecttricks);
     CV_RegisterVar(&cv_grsolvetjoin);
     CV_RegisterVar(&cv_grpolytile);

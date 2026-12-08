@@ -7156,6 +7156,9 @@ enum
     GO_gamma,        // MenuGammaFunc_dependencies greys GO_gamma .. GO_gamma+2
     GO_black,
     GO_bright,
+#ifdef HWRENDER
+    GO_darkness,     // [Arcade] OpenGL only; greyed by M_Draw_GammaOptions
+#endif
 } gammaoptions_e;
 
 // if these are moved then fix MenuGammaFunc_dependencies
@@ -7168,14 +7171,34 @@ menuitem_t GammaOptionsMenu[]=
      | IT_CV_SLIDER     ,0,    "Black level"      , &cv_black         , 0},
     {IT_STRING | IT_CVAR
      | IT_CV_SLIDER     ,0,    "Brightness"       , &cv_bright        , 0},
+#ifdef HWRENDER
+    // [Arcade] Darkens dim sectors in OpenGL; the HUD and menus are untouched.
+    {IT_STRING | IT_CVAR
+     | IT_CV_SLIDER     ,0,    "Darkness"         , &cv_grdarkness    , 0},
+#endif
 };
+
+// [Arcade] Darkness bends the OpenGL renderer's sector light curve and the
+// software renderer has no such curve, so the row is greyed outside OpenGL --
+// shown rather than hidden, so it is clear why it does nothing.  Set in the
+// drawer so it follows a drawmode change without being told; drawers run every
+// frame, so this only ever assigns a freshly computed value.
+static void M_Draw_GammaOptions( void )
+{
+#ifdef HWRENDER
+    GammaOptionsMenu[GO_darkness].status =
+        (rendermode != render_soft)? (IT_STRING | IT_CVAR | IT_CV_SLIDER)
+                                   : (IT_STRING | IT_DISABLED);
+#endif
+    M_DrawGenericMenu();
+}
 
 menu_t  GammaOptionsDef =
 {
     "M_OPTTTL",
     "Gamma Options",
     GammaOptionsMenu,
-    M_DrawGenericMenu,
+    M_Draw_GammaOptions,
     NULL,
     sizeof(GammaOptionsMenu)/sizeof(menuitem_t),
     60,48,              // x,y
