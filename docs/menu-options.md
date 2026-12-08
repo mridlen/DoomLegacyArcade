@@ -442,7 +442,7 @@ Operator only.
 | **Drawing Options >>** | Choose the drawmode: Software 8bit/15bit/16bit/24bit/32bit, Native, or OpenGL. Each drawmode has its own config file. |
 | **Video Modes >>** | The resolution list. ★ It includes wide and scaled modes and can be filtered by aspect ratio. |
 | Fullscreen | Fullscreen or windowed. |
-| **Gamma Options >>** ★ | Gamma Function, Gamma, Black level and Brightness, moved to their own page, plus ★ **Darkness** (0–30, OpenGL only, greyed in software): darkens dim sectors and leaves bright ones, the HUD and menus untouched. Default 0. F11 opens it directly. |
+| **Gamma Options >>** ★ | Gamma Function, Gamma, Black level and Brightness, moved to their own page, plus ★ **Darkness** (0–40, OpenGL only, greyed in software): darkens dim sectors and leaves bright ones, the HUD and menus untouched. Default 0. F11 opens it directly. |
 | Wait Retrace | Wait for vertical sync. |
 | Screen Size | View size. The largest size (no status bar) shows the HUD overlay. |
 | View fit | How much of the world fits into the drawn frame on non-4:3 screens. |
