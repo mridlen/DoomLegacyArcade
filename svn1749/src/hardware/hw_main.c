@@ -380,7 +380,7 @@ CV_PossibleValue_t grmlook_extends_fov_cons_t[] = { {0, "Off"}, {1, "On"}, {2, "
 CV_PossibleValue_t grgamma_cons_t[] = { {1, "MIN"}, {255, "MAX"}, {0, NULL} };
 CV_PossibleValue_t grfov_cons_t[] = { {0, "MIN"}, {179, "MAX"}, {0, NULL} };
 // [Arcade] Darkness: how much further dim sectors are pushed down (Init_LumLut).
-CV_PossibleValue_t grdarkness_cons_t[] = { {0, "MIN"}, {10, "MAX"}, {0, NULL} };
+CV_PossibleValue_t grdarkness_cons_t[] = { {0, "MIN"}, {30, "MAX"}, {0, NULL} };
 CV_PossibleValue_t grfiltermode_cons_t[] = {
 {HWD_SET_TEXTUREFILTER_POINTSAMPLED, "Nearest"},
 {HWD_SET_TEXTUREFILTER_BILINEAR, "Bilinear"},
@@ -737,20 +737,24 @@ static void Init_LumLut()
 
         if( k > 255 )  k = 255;
 
-        // [Arcade] Darkness.  Scale each lum by 1 - d*(1 - lum/255): full
-        // bright is untouched, and the dimmer a sector already is the larger
-        // the share it loses -- at the top of the slider (d = 0.6) a level 160
-        // room keeps ~84%, 128 keeps ~70%, 64 keeps ~45%.  Multiplicative, so
-        // the darkest rooms keep a sliver of light rather than going black,
-        // and monotonic (slope 1-d+2d*x > 0), so a brighter sector is never
-        // drawn darker than a dimmer one.  Extralight (gun flashes) is added
-        // after this table, so a flash still lights a dark room, and the light
-        // amplification visor's fixedcolormap bypasses the table altogether.
+        // [Arcade] Darkness.  Scale each lum by (1 - 0.6*(1 - lum/255))^(n/10),
+        // n the slider (0..30).  Full bright is untouched, and the dimmer a
+        // sector already is the larger the share it loses.  Each 10 steps
+        // applies the same darkening once more, so 10 is the old maximum
+        // (light level 128 keeps ~70%), 20 it twice over and 30 three times
+        // (128 keeps ~34%, 96 ~18%, 160 ~59%, the darkest rooms near black).
+        // The first version stopped at 10 and was too subtle; the linear
+        // form it used, 1 - d*(1 - lum/255), cannot simply be tripled -- it
+        // goes negative once d passes 1.  Monotonic (an increasing positive
+        // factor times lum, raised to a positive power), so a brighter sector
+        // is never drawn darker than a dimmer one.  Extralight (gun flashes)
+        // is added after this table, so a flash still lights a dark room, and
+        // the light amplification visor's fixedcolormap bypasses it entirely.
         if( cv_grdarkness.value > 0 )
         {
-            float d = cv_grdarkness.value * 0.06f;
             float lum = (float) k / 255;
-            k = (int)( k * (1.0f - d * (1.0f - lum)) + 0.5f );
+            float f = 1.0f - 0.6f * (1.0f - lum);
+            k = (int)( k * powf( f, cv_grdarkness.value * 0.1f ) + 0.5f );
         }
 
         lightlevel_to_lum_table[i] = k;
